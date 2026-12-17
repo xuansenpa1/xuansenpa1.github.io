@@ -33,10 +33,10 @@ Some examples:
 ## Quick Start
 
 1. Fork this REPO and rename to `USERNAME.github.io`, where `USERNAME` is your github USERNAME.
-1. Configure the Google Scholar sync:
-    1. Find your google scholar ID in the url of your google scholar page (e.g., https://scholar.google.com/citations?user=SCHOLAR_ID), where `SCHOLAR_ID` is your google scholar ID.
-    1. Optionally set `GOOGLE_SCHOLAR_ID` in `Settings -> Secrets and variables -> Actions` to override the profile ID in the workflow.
-    1. Enable the workflow in the `Actions` tab, then run **Sync Google Scholar Data** once with **Run workflow**. It generates `gs_data.json`, `gs_data_shieldsio.json`, and `gs_publications.json` in the `google-scholar-stats` branch. It subsequently runs at 08:00 UTC every Monday.
+1. **Sync Google Scholar Data** runs daily at 03:37 UTC (11:37 Hong Kong) and via Actions → Run workflow. It is configured for this profile and branch-based Pages on main. Forks must change PROFILE, AUTHOR, the exclusion list, site.author.name and the seed catalog before enabling it.
+    - News and Publications are rendered from `_data/papers.json`. Keep complete authors in byline order, the arXiv ID, and an optional GitHub code URL. For a confirmed venue set both `venue` (e.g. `Findings of EMNLP, 2026`) and `accepted` (YYYY-MM). Run `python google_scholar_crawler/main.py --sort-only` after manual edits. News is chronological; publications sort by first authorship, acceptance, byline rank, then recency.
+    - The sync adds verified arXiv papers listed on Scholar and recognizes explicit venue/year changes. It never removes curated entries or downgrades acceptances. Review warnings for unmatched records. New acceptances default to the month first observed. More than one source version is not a second paper.
+    - Install `google_scholar_crawler/requirements.txt` with Python 3.12. If Google blocks Actions, run `python google_scholar_crawler/main.py` locally or use `--snapshot /path/to/profile.html` with a complete saved public profile. Review and push only the changed catalog. Never commit HTML or session data. The separate statistics branch does not control the homepage.
 1. Generate favicon using [favicon-generator](https://redketchup.io/favicon-generator) and download all generated files to `REPO/images`.
 1. Modify the configuration of your homepage `_config.yml`:
     1. `title`: the title of your homepage

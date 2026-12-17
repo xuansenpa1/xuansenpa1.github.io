@@ -8,13 +8,6 @@ redirect_from:
   - /about.html
 ---
 
-{% if site.google_scholar_stats_use_cdn %}
-{% assign gsDataBaseUrl = "https://cdn.jsdelivr.net/gh/" | append: site.repository | append: "@" %}
-{% else %}
-{% assign gsDataBaseUrl = "https://raw.githubusercontent.com/" | append: site.repository | append: "/" %}
-{% endif %}
-{% assign url = gsDataBaseUrl | append: "google-scholar-stats/gs_data_shieldsio.json" %}
-
 <span class='anchor' id='about-me'></span>
 
 Hi, I am **Yuxuan Liu (刘宇轩)**, a Ph.D. student at the **Hong Kong University of Science and Technology (HKUST)**, supervised by Prof. [Yangqiu Song](https://www.cse.ust.hk/~yqsong/). Before joining HKUST, I received my Bachelor's degree in Artificial Intelligence from **Harbin Institute of Technology**. I was also fortunate to intern at the **Research Center for Social Computing and Information Retrieval (SCIR)** under the guidance of Prof. [Wanxiang Che](https://ir.hit.edu.cn/~car/).
@@ -43,171 +36,13 @@ I’m mainly interested in the research of Natural Language Processing.
 
 # 🔥 News
 
-- **Dec 2026:** Our paper **SkillScriptBench: Benchmarking Self-Evolution of Executable Agent Skill Packages Beyond Markdown** has been accepted to **ICLR 2027**. [[Paper](https://arxiv.org/abs/2610.04008)] [[Code](https://github.com/HKUST-KnowComp/SkillScriptBench)]
-- **Dec 2026:** Our paper **You Changed Your Mind, The Model Didn't: Demystifying Intent in Multi-Turn Dialogue** has been accepted to **ICLR 2027**. [[Paper](https://arxiv.org/abs/2610.06496)]
-- **Dec 2026:** Our paper **CorrGRPO: Correlation-Normalized GRPO for Multi-Reward Learning** has been accepted to **ICLR 2027**. [[Paper](https://arxiv.org/abs/2609.36820)]
-- **Nov 2026:** Our paper **Can Language Models Imagine Without Seeing? Ekphrasis: Measuring Visual Creative Ideation in Text-Only LLMs** has been accepted to **AAAI 2027**. [[Paper](https://arxiv.org/abs/2608.06967)]
-- **Nov 2026:** Our paper **VISE: Verifier-Independent Skill Self-Evolution with Feedback from Tool Implementations** is available on arXiv. [[Paper](https://arxiv.org/abs/2611.32480)]
-
-<details class="homepage-more" markdown="1">
-<summary><span class="when-collapsed">Show more news</span><span class="when-expanded">Show less news</span></summary>
-
-- **Nov 2026:** Our paper **MuSeToM: Multi-Sensory Evaluation of Belief Revision with Textual Cues Across Six Senses** is available on arXiv. [[Paper](https://arxiv.org/abs/2611.16662)]
-- **Oct 2026:** Our paper **JockeyBench: Evaluating LLM Agents on Horse-Racing Decision-Making** is available on arXiv. [[Paper](https://arxiv.org/abs/2610.19589)]
-- **Oct 2026:** Our paper **Jev-ToM: Evaluating Theory of Mind in Typed Decision Models** is available on arXiv. [[Paper](https://arxiv.org/abs/2610.18610)]
-- **Oct 2026:** Our paper **Jev-Guard: Fast Routing and Auditing Agent Actions over Editable Policy Trees** is available on arXiv. [[Paper](https://arxiv.org/abs/2610.18326)]
-- **Oct 2026:** Our paper **RadixFlow: Filling Execution Bubbles in Prefix-Cached Hybrid LLM Serving** is available on arXiv. [[Paper](https://arxiv.org/abs/2610.18143)]
-- **Oct 2026:** Our paper **Same Operation, Different Permission: Evaluating Whether Guardrails Honor Authorization** is available on arXiv. [[Paper](https://arxiv.org/abs/2610.16838)]
-- **Oct 2026:** Our paper **SkillHorizon: Constructing Long-Horizon Agent Tasks through Skill Composition** is available on arXiv. [[Paper](https://arxiv.org/abs/2610.14966)] [[Code](https://github.com/HKUST-KnowComp/SkillHorizon)]
-- **Sep 2026:** Our paper **SoFT: Soft Targets for Generalizable LLM Fine-Tuning** is available on arXiv. [[Paper](https://arxiv.org/abs/2609.32493)]
-- **Aug 2026:** Our paper **SkillRevise: Improving LLM-Authored Agent Skills via Trace-Conditioned Skill Revision** has been accepted to **Findings of EMNLP 2026**. [[Paper](https://arxiv.org/abs/2606.01139)] [[Code](https://github.com/xuansenpa1/skillrevise)]
-- **Aug 2026:** Our paper **MultivationBench: A Benchmark for Multimodal Sequential Motivation Reasoning** has been accepted to **Findings of EMNLP 2026**. [[Paper](https://arxiv.org/abs/2607.26465)]
-- **Aug 2026:** Our paper **Co-Evolution in Agentic Systems: Toward Self-Directed Evolution Beyond Human Design** is available on arXiv. [[Paper](https://arxiv.org/abs/2608.10299)]
-- **Aug 2026:** Our paper **Rethinking Self-Evolving Agent Skills: Feedback Dynamics over Multiple Rounds** is available on arXiv. [[Paper](https://arxiv.org/abs/2608.02636)] [[Code](https://github.com/HKUST-KnowComp/rethinkskill)]
-- **Jul 2026:** Our paper **RLPF: Reinforcement Learning from Performance Feedback for Code Generation** is available on arXiv. [[Paper](https://arxiv.org/abs/2607.27271)]
-
-</details>
+{% include news.html %}
 
 <span class='anchor' id='publications'></span>
 
 # 📝 Publications
 
-<div id="google-scholar-publications">
-  <h2>First-Author Publications</h2>
-
-  <div class="google-scholar-publication">
-    <strong>VISE: Verifier-Independent Skill Self-Evolution with Feedback from Tool Implementations</strong>
-    <p><strong><u>Yuxuan Liu</u></strong>, Chongyang Du, Yuhao Zhang, Jiahe Guo, Kawai Chung, Wenbin Hu, Huihao Jing, Hongyu Luo, Qing Zong, Haochen Shi, Haoran Li, Yangqiu Song</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2611.32480">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>SkillHorizon: Constructing Long-Horizon Agent Tasks through Skill Composition</strong>
-    <p><strong><u>Yuxuan Liu</u></strong>, Zhaochen Su, Hangyu Guo, Shijue Huang, Zhixiong Zhang, Kawai Chung, Zhongwei Xie, Tianshi Zheng, Wei Fan, Qing Zong, Haochen Shi, Baixuan Xu, Haoran Li, Yangqiu Song</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2610.14966">[Paper]</a> <a href="https://github.com/HKUST-KnowComp/SkillHorizon">[Code]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>SkillScriptBench: Benchmarking Self-Evolution of Executable Agent Skill Packages Beyond Markdown</strong>
-    <p><strong><u>Yuxuan Liu</u></strong>, Haoran Li, Yuhao Zhang, Jiahe Guo, Hongyu Luo, Wenbin Hu, Huihao Jing, Kawai Chung, Junle Chen, Changxuan Fan, Qing Zong, Lingyun Xie, Yangqiu Song</p>
-    <p><em>ICLR, 2027</em></p>
-    <p><a href="https://arxiv.org/abs/2610.04008">[Paper]</a> <a href="https://github.com/HKUST-KnowComp/SkillScriptBench">[Code]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>Rethinking Self-Evolving Agent Skills: Feedback Dynamics over Multiple Rounds</strong>
-    <p><strong><u>Yuxuan Liu</u></strong>, Zhaochen Su, Yuhao Zhang, Jiahe Guo, Zhongwei Xie, Huihao Jing, Lingyun Xie, Qing Zong, Yauwai Yim, Zhixiong Zhang, Haoran Li, Yangqiu Song</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2608.02636">[Paper]</a> <a href="https://github.com/HKUST-KnowComp/rethinkskill">[Code]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>SkillRevise: Improving LLM-Authored Agent Skills via Trace-Conditioned Skill Revision</strong>
-    <p><strong><u>Yuxuan Liu</u></strong>, Zhaochen Su, Lingyun Xie, Yuhao Zhang, Qing Zong, Jiahe Guo, Zhongwei Xie, Yiyan Ji, Yauwai Yim, Hongyu Luo, Xiyu Ren, Chenyu Ruan, Haoran Li, Yangqiu Song</p>
-    <p><em>Findings of EMNLP, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2606.01139">[Paper]</a> <a href="https://github.com/xuansenpa1/skillrevise">[Code]</a></p>
-  </div>
-
-  <h2>Non-First-Author Publications</h2>
-
-  <div class="google-scholar-publication">
-    <strong>MuSeToM: Multi-Sensory Evaluation of Belief Revision with Textual Cues Across Six Senses</strong>
-    <p>Chunkit Chan, Kawai Chung, Sze Heng Douglas Kwok, <strong><u>Yuxuan Liu</u></strong>, Yauwai Yim, Tianshi Zheng, Haochen Shi, Qing Zong, Wong Kai Chung, Pak Hin Lau, Calvin Yang, Yifan Gao, Xiaoman Pan, Ginny Wong, Simon See, Yangqiu Song</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2611.16662">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>JockeyBench: Evaluating LLM Agents on Horse-Racing Decision-Making</strong>
-    <p>Zhongwei Xie, Xingsu Li, Jingqiao Yu, Zihao Wang, Hong ChiTat, Zhaowei Wang, Weizhi Du, <strong><u>Yuxuan Liu</u></strong>, Huihao Jing, Jiaxin Bai, Yangqiu Song</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2610.19589">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>Jev-ToM: Evaluating Theory of Mind in Typed Decision Models</strong>
-    <p>Kawai Chung, Chunkit Chan, <strong><u>Yuxuan Liu</u></strong>, Yauwai Yim, Xi Yang, Wenbin Hu, Huihao Jing, Chiu Yeung Tang, Changxuan Fan, Ki Sen Hung, Tsun On Kwok, Haoran Li</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2610.18610">[Paper]</a></p>
-  </div>
-
-  <details class="homepage-more">
-    <summary><span class="when-collapsed">Show more publications</span><span class="when-expanded">Show fewer publications</span></summary>
-
-  <div class="google-scholar-publication">
-    <strong>Jev-Guard: Fast Routing and Auditing Agent Actions over Editable Policy Trees</strong>
-    <p>Wenbin Hu, Huihao Jing, Haochen Shi, <strong><u>Yuxuan Liu</u></strong>, Changxuan Fan, Sirui Zhang, Kawai Chung, Hanyu Yang, Zhenhuan Wang, Ziyi Chen, Haoran Li, Yangqiu Song</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2610.18326">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>RadixFlow: Filling Execution Bubbles in Prefix-Cached Hybrid LLM Serving</strong>
-    <p>Huihao Jing, Wenbin Hu, Shaojin Chen, Haochen Shi, Haoyu Huang, Sirui Zhang, <strong><u>Yuxuan Liu</u></strong>, Zhongwei Xie, Haoran Li</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2610.18143">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>Same Operation, Different Permission: Evaluating Whether Guardrails Honor Authorization</strong>
-    <p>Huihao Jing, Shaojin Chen, Wenbin Hu, <strong><u>Yuxuan Liu</u></strong>, Haochen Shi, Zhongwei Xie, Haoran Li, Yangqiu Song</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2610.16838">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>You Changed Your Mind, The Model Didn't: Demystifying Intent in Multi-Turn Dialogue</strong>
-    <p>Junle Chen, Wei Chen, Zhengjun Huang, Zhoujin Tian, <strong><u>Yuxuan Liu</u></strong>, Kai Wang, Rui Chen, Xiaofang Zhou</p>
-    <p><em>ICLR, 2027</em></p>
-    <p><a href="https://arxiv.org/abs/2610.06496">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>CorrGRPO: Correlation-Normalized GRPO for Multi-Reward Learning</strong>
-    <p>Wenbin Hu, Huihao Jing, Haochen Shi, <strong><u>Yuxuan Liu</u></strong>, Haoran Li, Yangqiu Song</p>
-    <p><em>ICLR, 2027</em></p>
-    <p><a href="https://arxiv.org/abs/2609.36820">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>SoFT: Soft Targets for Generalizable LLM Fine-Tuning</strong>
-    <p>Huihao Jing, Wenbin Hu, Shaojin Chen, Haochen Shi, Zhongwei Xie, Guijia Zhang, <strong><u>Yuxuan Liu</u></strong>, Haoyu Huang, Haoran Li, Yangqiu Song</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2609.32493">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>Co-Evolution in Agentic Systems: Toward Self-Directed Evolution Beyond Human Design</strong>
-    <p>Qing Zong, Jiayu Liu, Junhao Shen, Zecong Tang, Linsi Wu, <strong><u>Yuxuan Liu</u></strong>, Rui Wang, Zhaowei Wang, Weiqi Wang, Cheng Qian, Xiusi Chen, Yangqiu Song</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2608.10299">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>Can Language Models Imagine Without Seeing? Ekphrasis: Measuring Visual Creative Ideation in Text-Only LLMs</strong>
-    <p>Hongyu Luo, He Wang, Huihao Jing, Hong Ting Tsang, <strong><u>Yuxuan Liu</u></strong>, Wuganjing Song, Yauwai Yim, Chunyang Li, Yangqiu Song</p>
-    <p><em>AAAI, 2027</em></p>
-    <p><a href="https://arxiv.org/abs/2608.06967">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>RLPF: Reinforcement Learning from Performance Feedback for Code Generation</strong>
-    <p>Huihao Jing, Haozhe Cui, Wenbin Hu, Shaojin Chen, Haochen Shi, Changxuan Fan, <strong><u>Yuxuan Liu</u></strong>, Hanyu Yang, Sirui Zhang, Ziyi Chen, Haoran Li, Yangqiu Song</p>
-    <p><em>arXiv preprint, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2607.27271">[Paper]</a></p>
-  </div>
-
-  <div class="google-scholar-publication">
-    <strong>MultivationBench: A Benchmark for Multimodal Sequential Motivation Reasoning</strong>
-    <p>Kawai Chung, Chunkit Chan, Yauwai Yim, <strong><u>Yuxuan Liu</u></strong>, Haochen Shi, Weiqi Wang, Qing Zong, Tianshi Zheng, Yixuan Fu, Kai Chung Wong, Hao Liang, Yifan Gao, Xi Yang, Janet Hui-wen Hsiao, Yangqiu Song</p>
-    <p><em>Findings of EMNLP, 2026</em></p>
-    <p><a href="https://arxiv.org/abs/2607.26465">[Paper]</a></p>
-  </div>
-
-  </details>
-</div>
+{% include publications.html %}
 
 <span class='anchor' id='awards'></span>
 

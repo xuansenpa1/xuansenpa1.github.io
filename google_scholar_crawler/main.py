@@ -1,108 +1,235 @@
+"""Refresh the curated Jekyll data without dropping papers on partial responses."""
+import argparse
 import json
 import os
+import re
+import sys
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
-from urllib.parse import parse_qs, urlencode, urljoin, urlparse
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import requests
 from bs4 import BeautifulSoup
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "_data/papers.json"
+PROFILE = "6IXZ2uMAAAAJ"
+AUTHOR = "Yuxuan Liu"
+SCHOLAR = "https://scholar.google.com/citations"
+EXCLUDED = {PROFILE + ":u-x6o8ySG0sC"}
+ARXIV = r"\d{2}(?:0[1-9]|1[0-2])\.\d{4,5}"
+SESSION = requests.Session()
+SESSION.headers["User-Agent"] = "Academic homepage sync (+https://xuansenpa1.github.io/)"
+SESSION.mount("https://", HTTPAdapter(max_retries=Retry(
+    total=2, backoff_factor=2, status_forcelist=[502, 503, 504],
+    respect_retry_after_header=False,
+)))
 
 
-SCHOLAR_PROFILE_URL = 'https://scholar.google.com/citations'
-REQUEST_TIMEOUT_SECONDS = 30
+def report(message, warning=False):
+    print(("::warning::" if warning else "") + message, flush=True)
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+            print("- " + message, file=out)
 
 
-def scholar_url(parameters: dict) -> str:
-    return f'{SCHOLAR_PROFILE_URL}?{urlencode(parameters)}'
+def fetch(url, params):
+    try:
+        response = SESSION.get(url, params=params, timeout=(8, 25))
+    except requests.RequestException as exc:
+        raise RuntimeError(f"{urlparse(url).hostname}: {type(exc).__name__}") from None
+    if response.status_code != 200 or "/sorry/" in response.url:
+        raise RuntimeError(f"{urlparse(url).hostname}: HTTP {response.status_code} or verification page")
+    return response.content
 
 
-def fetch_profile_page(scholar_id: str, start: int) -> BeautifulSoup:
-    response = requests.get(
-        SCHOLAR_PROFILE_URL,
-        params={
-            'user': scholar_id,
-            'hl': 'en',
-            'cstart': start,
-            'pagesize': 100,
-        },
-        headers={
-            'User-Agent': (
-                'Mozilla/5.0 (compatible; GitHub Actions scholar sync; '
-                '+https://github.com/xuansenpa1/xuansenpa1.github.io)'
-            ),
-            'Accept-Language': 'en-US,en;q=0.9',
-        },
-        timeout=(10, REQUEST_TIMEOUT_SECONDS),
-    )
-    response.raise_for_status()
-    if 'unusual traffic' in response.text.lower() or 'recaptcha' in response.text.lower():
-        raise RuntimeError('Google Scholar returned a bot-check page; no homepage data was changed.')
-    return BeautifulSoup(response.text, 'html.parser')
+def profile(snapshot):
+    start = 0
+    rows = {}
+    while True:
+        params = dict(user=PROFILE, hl="en", pagesize=100, sortby="pubdate")
+        if start:
+            params["cstart"] = start
+        raw = snapshot.read_bytes() if snapshot else fetch(SCHOLAR, params)
+        soup = BeautifulSoup(raw, "html.parser")
+        if not start:
+            name = soup.select_one("#gsc_prf_in")
+            if not name or name.get_text(strip=True) != AUTHOR:
+                raise RuntimeError("Expected Scholar profile not returned")
+            total = soup.select_one("#gsc_rsb_st td.gsc_rsb_std")
+            citations = int(total.get_text(strip=True)) if total else None
+        batch = soup.select("tr.gsc_a_tr")
+        if not batch:
+            raise RuntimeError("Empty Scholar result")
+        for row in batch:
+            link = row.select_one("a.gsc_a_at")
+            meta = row.select("div.gs_gray")
+            if not link or len(meta) < 2:
+                raise RuntimeError("Unrecognized Scholar row")
+            query = parse_qs(urlparse(link["href"]).query)
+            key = query.get("citation_for_view", [""])[0]
+            if not key.startswith(PROFILE + ":") or key in rows:
+                raise RuntimeError("Unexpected profile or repeated page")
+            count = row.select_one("td.gsc_a_c a")
+            n = re.match(r"\d+", count.get_text(strip=True)) if count else None
+            url = f"{SCHOLAR}?view_op=view_citation&hl=en&user={PROFILE}&citation_for_view={key}"
+            rows[key] = dict(id=key, title=link.get_text(" ", strip=True),
+                             authors=meta[0].get_text(" ", strip=True),
+                             venue=meta[1].get_text(" ", strip=True),
+                             year=row.select_one("td.gsc_a_y").get_text(strip=True),
+                             citations=int(n[0]) if n else 0, url=url, scholar_url=url)
+        more = soup.select_one("#gsc_bpf_more")
+        if (more and more.has_attr("disabled")) or (not more and len(batch) < 100):
+            return list(rows.values()), citations
+        if snapshot or start >= 1900:
+            raise RuntimeError("Incomplete profile; refusing to publish a partial snapshot")
+        start += len(batch)
 
 
-def extract_publications(soup: BeautifulSoup, scholar_id: str) -> list[dict]:
-    publications = []
-    for row in soup.select('tr.gsc_a_tr'):
-        title_anchor = row.select_one('a.gsc_a_at')
-        if not title_anchor:
+def normalize(text):
+    return re.sub(r"[\W_]+", "", text.casefold())
+
+
+def venue_of(text):
+    # Only explicit venue/year pairs; never promote a submission or guess Findings.
+    match = re.fullmatch(
+        r"(?:(Findings of )?(ICLR|AAAI|ICML|NeurIPS|ACL|EMNLP|NAACL|COLM|KDD|IJCAI|CVPR|ICCV|ECCV|SIGIR|WWW|ICSE|EACL))"
+        r"(?: Findings)?[ ,\-]+(20\d\d)(?:\s*,\s*20\d\d)?", text, re.I)
+    if not match:
+        return None
+    conf = match[2].upper()
+    conf = "NeurIPS" if conf == "NEURIPS" else conf
+    prefix = "Findings of " if "findings" in text.lower() else ""
+    return f"{prefix}{conf}, {match[3]}"
+
+
+def arxiv_metadata(ids):
+    xml = fetch("https://export.arxiv.org/api/query",
+                {"id_list": ",".join(ids), "max_results": len(ids)})
+    feed = ET.fromstring(xml)
+    result = {}
+    for entry in feed.findall("{*}entry"):
+        aid = entry.findtext("{*}id").split("/")[-1].split("v")[0]
+        authors = [a.text.strip() for a in entry.findall("{*}author/{*}name")]
+        result[aid] = dict(arxiv=aid, title=" ".join(entry.findtext("{*}title").split()),
+                           authors=authors)
+    return result
+
+
+def merge(papers, rows, month):
+    by_id = {p["scholar_id"]: p for p in papers}
+    by_arxiv = {p["arxiv"]: p for p in papers}
+    by_title = {normalize(p["title"]): p for p in papers}
+    pending = {}
+    for row in rows:
+        title = normalize(row["title"])
+        if row["id"] in EXCLUDED or title.startswith("exploringconceptnetknowledge"):
             continue
-        metadata = row.select('div.gs_gray')
-        publication_query = parse_qs(urlparse(title_anchor.get('href', '')).query)
-        publication_id = publication_query.get('citation_for_view', [title_anchor.get('href', '')])[0]
-        scholar_publication_url = scholar_url({
-            'view_op': 'view_citation',
-            'hl': 'en',
-            'user': scholar_id,
-            'citation_for_view': publication_id,
-        })
-        citation_anchor = row.select_one('td.gsc_a_c a')
-        year = row.select_one('span.gsc_a_h, span.gsc_a_y')
-        publications.append({
-            'id': publication_id,
-            'title': title_anchor.get_text(' ', strip=True),
-            'authors': metadata[0].get_text(' ', strip=True) if metadata else '',
-            'venue': metadata[1].get_text(' ', strip=True) if len(metadata) > 1 else '',
-            'year': year.get_text(' ', strip=True) if year else '',
-            'url': urljoin(SCHOLAR_PROFILE_URL, title_anchor.get('href', '')),
-            'scholar_url': scholar_publication_url,
-            'citations': int(citation_anchor.get_text(strip=True)) if citation_anchor and citation_anchor.get_text(strip=True).isdigit() else 0,
-        })
-    return publications
+        match = re.search(r"arxiv:\s*(" + ARXIV + r")", row["venue"], re.I)
+        aid = match[1] if match else None
+        paper = by_id.get(row["id"]) or by_arxiv.get(aid) or by_title.get(title)
+        venue = venue_of(row["venue"])
+        if paper:
+            if (aid and aid != paper["arxiv"]) or (not aid and title != normalize(paper["title"])):
+                report("Conflicting Scholar metadata: " + row["id"], True)
+                continue
+            if venue and not paper.get("venue"):
+                paper.update(venue=venue, accepted=month)
+            elif venue and venue not in (paper["venue"], paper["venue"].removeprefix("Findings of ")):
+                report("Review venue change for " + paper["arxiv"], True)
+            continue
+        if not aid:
+            report("Review new record without a verified arXiv ID: " + row["id"], True)
+            continue
+        pending[aid] = row
+
+    if pending:
+        metadata = arxiv_metadata(pending)
+        for aid, row in pending.items():
+            paper = metadata.get(aid)
+            if (not paper or paper["authors"].count(AUTHOR) != 1
+                    or normalize(paper["title"]) != normalize(row["title"])):
+                report("Unverified title or author; skipped " + aid, True)
+                continue
+            paper["scholar_id"] = row["id"]
+            papers.append(paper)
+            report("Added arXiv:" + aid)
 
 
-def main() -> None:
-    scholar_id = os.environ['GOOGLE_SCHOLAR_ID']
-    first_page = fetch_profile_page(scholar_id, 0)
-    author_name = first_page.select_one('#gsc_prf_in')
-    if not author_name:
-        raise RuntimeError('Google Scholar did not return an author profile; no homepage data was changed.')
+def arrange(papers):
+    for field in ("arxiv", "scholar_id"):
+        if not papers or len({p[field] for p in papers}) != len(papers):
+            raise ValueError(f"Empty catalog or duplicate {field}")
+    for p in papers:
+        if not re.fullmatch(ARXIV, p["arxiv"]) or p["authors"].count(AUTHOR) != 1:
+            raise ValueError("Invalid paper or author list")
+        if p["scholar_id"] in EXCLUDED or normalize(p["title"]).startswith("exploringconceptnetknowledge"):
+            raise ValueError("Excluded article in catalog")
+        if bool(p.get("venue")) != bool(p.get("accepted")):
+            raise ValueError("Conference and acceptance month must be supplied together")
+        if p.get("code") and not re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/?", p["code"]):
+            raise ValueError("Invalid code URL")
+        if any(x in str(p) for x in ("{{", "{%", "{:")):
+            raise ValueError("Unsafe template markup")
+        p["news_month"] = p.get("accepted") or "20" + p["arxiv"][:2] + "-" + p["arxiv"][2:4]
+        datetime.strptime(p["news_month"], "%Y-%m")
 
-    publications = extract_publications(first_page, scholar_id)
-    publications.sort(key=lambda publication: (publication['year'], publication['title']), reverse=True)
-    citation_cells = first_page.select('#gsc_rsb_st td.gsc_rsb_std')
-    cited_by = int(citation_cells[0].get_text(strip=True)) if citation_cells and citation_cells[0].get_text(strip=True).isdigit() else 0
-    updated = datetime.now(timezone.utc).isoformat()
-
-    os.makedirs('results', exist_ok=True)
-    raw_publications = {
-        publication['id']: {'num_citations': publication['citations']}
-        for publication in publications
-    }
-    with open('results/gs_data.json', 'w') as output_file:
-        json.dump({
-            'name': author_name.get_text(' ', strip=True),
-            'citedby': cited_by,
-            'updated': updated,
-            'publications': raw_publications,
-        }, output_file, ensure_ascii=False, indent=2)
-    with open('results/gs_publications.json', 'w') as output_file:
-        json.dump({'updated': updated, 'publications': publications}, output_file, ensure_ascii=False, indent=2)
-    with open('results/gs_data_shieldsio.json', 'w') as output_file:
-        json.dump({
-            'schemaVersion': 1,
-            'label': 'citations',
-            'message': str(cited_by),
-        }, output_file, ensure_ascii=False)
+    # Stable secondary sort: later month, then later submission within a month.
+    papers.sort(key=lambda p: (p["news_month"], bool(p.get("venue")), p["arxiv"]), reverse=True)
+    def order(p):
+        rank = p["authors"].index(AUTHOR)
+        return (rank != 0, not p.get("venue"), rank)
+    for i, paper in enumerate(sorted(papers, key=order)):
+        paper["publication_order"] = i
 
 
-if __name__ == '__main__':
-    main()
+def save_stats(rows, total, directory):
+    if total is None:
+        return
+    now = datetime.now(timezone.utc).isoformat()
+    stats = {r["id"]: {"num_citations": r["citations"]} for r in rows}
+    directory.mkdir(exist_ok=True)
+    for name, data in {
+        "gs_data": dict(name=AUTHOR, citedby=total, updated=now, publications=stats),
+        "gs_data_shieldsio": dict(schemaVersion=1, label="citations", message=str(total)),
+        "gs_publications": dict(updated=now, publications=rows),
+    }.items():
+        (directory / (name + ".json")).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--snapshot", type=Path, help="Saved public Scholar profile HTML")
+    group.add_argument("--sort-only", action="store_true")
+    parser.add_argument("--stats", type=Path)
+    args = parser.parse_args()
+    papers = json.loads(DATA.read_text())
+    arrange(papers)
+    if not args.sort_only:
+        rows, total = profile(args.snapshot)
+        known = {p["scholar_id"] for p in papers}
+        if len(known.intersection(r["id"] for r in rows)) < len(known) * 0.7:
+            raise RuntimeError("Profile overlap below 70%; check for a partial or wrong profile")
+        merge(papers, rows, datetime.now(timezone.utc).strftime("%Y-%m"))
+        arrange(papers)
+        if args.stats:
+            save_stats(rows, total, args.stats)
+        report(f"Fetched {len(rows)} Scholar records; {len(papers)} homepage publications.")
+    content = json.dumps(papers, ensure_ascii=False, indent=2) + "\n"
+    if content != DATA.read_text():
+        DATA.write_text(content)
+        report("Updated homepage data.")
+    else:
+        report("Homepage data is current.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (RuntimeError, ET.ParseError) as exc:
+        report(f"Sync unavailable: {exc}. Keeping last good data.", True)
+        sys.exit(1)

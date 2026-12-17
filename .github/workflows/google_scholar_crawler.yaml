@@ -1,36 +1,60 @@
 name: Sync Google Scholar Data
 
 on:
- workflow_dispatch:
- schedule:
-  - cron: '0 8 * * 1'
+  workflow_dispatch:
+  schedule:
+    # Daily at 11:37 Hong Kong time, away from the top of the hour.
+    - cron: '37 3 * * *'
+
+concurrency:
+  group: scholar-homepage
+  cancel-in-progress: false
 
 permissions:
   contents: write
+  pages: write
 
 jobs:
-  build:
+  sync:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v5
-      with:
-        python-version: '3.11'
-    - name: Generate Scholar data
-      working-directory: google_scholar_crawler
-      env:
-        GOOGLE_SCHOLAR_ID: ${{ secrets.GOOGLE_SCHOLAR_ID || '6IXZ2uMAAAAJ' }}
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install -r requirements.txt
-        python main.py
-    - name: Publish generated data
-      working-directory: google_scholar_crawler/results
-      run: |
-        git init
-        git config user.name "github-actions[bot]"
-        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-        git add gs_data.json gs_data_shieldsio.json gs_publications.json
-        git commit -m "Sync Google Scholar data"
-        git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:google-scholar-stats
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: google_scholar_crawler/requirements.txt
+      - name: Refresh verified publications and news
+        run: |
+          python -m pip install -r google_scholar_crawler/requirements.txt
+          python google_scholar_crawler/main.py --stats "$RUNNER_TEMP/scholar-stats"
+      - name: Publish changed homepage data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git diff --quiet -- _data/papers.json; then
+            git add _data/papers.json
+            git commit -m 'Sync Scholar publications and news'
+            git push origin HEAD:main
+          fi
+          # A GITHUB_TOKEN push alone does not trigger branch-based Pages.
+          # Retry a missed build even if this run found no further data changes.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + ":" + .status')
+          if [[ "$latest" != "$(git rev-parse HEAD):built" ]]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
+      - name: Refresh legacy statistics without rewriting history
+        run: |
+          git fetch origin google-scholar-stats
+          git worktree add --detach "$RUNNER_TEMP/stats-branch" FETCH_HEAD
+          cd "$RUNNER_TEMP/stats-branch"
+          cp "$RUNNER_TEMP/scholar-stats/"*.json .
+          git add gs_data.json gs_data_shieldsio.json gs_publications.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh Scholar statistics'
+            git push origin HEAD:google-scholar-stats
+          fi

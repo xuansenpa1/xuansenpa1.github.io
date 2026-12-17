@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
@@ -41,52 +42,53 @@ def fetch(url, params):
         response = SESSION.get(url, params=params, timeout=(8, 25))
     except requests.RequestException as exc:
         raise RuntimeError(f"{urlparse(url).hostname}: {type(exc).__name__}") from None
-    if response.status_code != 200 or "/sorry/" in response.url:
-        raise RuntimeError(f"{urlparse(url).hostname}: HTTP {response.status_code} or verification page")
+    target = urlparse(response.url)
+    challenge = "/sorry/" in target.path or (url == SCHOLAR and any(
+        token in response.content.lower() for token in
+        (b"unusual traffic", b'id="captcha-form"', b"automated queries", b"g-recaptcha")))
+    if response.status_code != 200 or challenge:
+        # Never log verification URLs, tokens, IPs or response bodies.
+        statuses = " -> ".join(str(r.status_code) for r in [*response.history, response])
+        reason = "verification or automated traffic notice" if challenge else "no challenge detected"
+        raise RuntimeError(f"{target.hostname}: HTTP {statuses}, {reason}")
     return response.content
 
 
 def profile(snapshot):
-    start = 0
+    # robots.txt permits /citations?user= but not cstart pagination.
+    params = dict(user=PROFILE, hl="en", pagesize=100)
+    raw = snapshot.read_bytes() if snapshot else fetch(SCHOLAR, params)
     rows = {}
-    while True:
-        params = dict(user=PROFILE, hl="en", pagesize=100, sortby="pubdate")
-        if start:
-            params["cstart"] = start
-        raw = snapshot.read_bytes() if snapshot else fetch(SCHOLAR, params)
-        soup = BeautifulSoup(raw, "html.parser")
-        if not start:
-            name = soup.select_one("#gsc_prf_in")
-            if not name or name.get_text(strip=True) != AUTHOR:
-                raise RuntimeError("Expected Scholar profile not returned")
-            total = soup.select_one("#gsc_rsb_st td.gsc_rsb_std")
-            citations = int(total.get_text(strip=True)) if total else None
-        batch = soup.select("tr.gsc_a_tr")
-        if not batch:
-            raise RuntimeError("Empty Scholar result")
-        for row in batch:
-            link = row.select_one("a.gsc_a_at")
-            meta = row.select("div.gs_gray")
-            if not link or len(meta) < 2:
-                raise RuntimeError("Unrecognized Scholar row")
-            query = parse_qs(urlparse(link["href"]).query)
-            key = query.get("citation_for_view", [""])[0]
-            if not key.startswith(PROFILE + ":") or key in rows:
-                raise RuntimeError("Unexpected profile or repeated page")
-            count = row.select_one("td.gsc_a_c a")
-            n = re.match(r"\d+", count.get_text(strip=True)) if count else None
-            url = f"{SCHOLAR}?view_op=view_citation&hl=en&user={PROFILE}&citation_for_view={key}"
-            rows[key] = dict(id=key, title=link.get_text(" ", strip=True),
-                             authors=meta[0].get_text(" ", strip=True),
-                             venue=meta[1].get_text(" ", strip=True),
-                             year=row.select_one("td.gsc_a_y").get_text(strip=True),
-                             citations=int(n[0]) if n else 0, url=url, scholar_url=url)
-        more = soup.select_one("#gsc_bpf_more")
-        if (more and more.has_attr("disabled")) or (not more and len(batch) < 100):
-            return list(rows.values()), citations
-        if snapshot or start >= 1900:
-            raise RuntimeError("Incomplete profile; refusing to publish a partial snapshot")
-        start += len(batch)
+    soup = BeautifulSoup(raw, "html.parser")
+    name = soup.select_one("#gsc_prf_in")
+    if not name or name.get_text(strip=True) != AUTHOR:
+        raise RuntimeError("Expected Scholar profile not returned")
+    total = soup.select_one("#gsc_rsb_st td.gsc_rsb_std")
+    citations = int(total.get_text(strip=True).replace(",", "")) if total else None
+    batch = soup.select("tr.gsc_a_tr")
+    if not batch:
+        raise RuntimeError("Empty Scholar result")
+    for row in batch:
+        link = row.select_one("a.gsc_a_at")
+        meta = row.select("div.gs_gray")
+        if not link or len(meta) < 2:
+            raise RuntimeError("Unrecognized Scholar row")
+        query = parse_qs(urlparse(link["href"]).query)
+        key = query.get("citation_for_view", [""])[0]
+        if not key.startswith(PROFILE + ":") or key in rows:
+            raise RuntimeError("Unexpected profile or repeated page")
+        count = row.select_one("td.gsc_a_c a")
+        n = re.match(r"\d+", count.get_text(strip=True)) if count else None
+        url = f"{SCHOLAR}?view_op=view_citation&hl=en&user={PROFILE}&citation_for_view={key}"
+        rows[key] = dict(id=key, title=link.get_text(" ", strip=True),
+                         authors=meta[0].get_text(" ", strip=True),
+                         venue=meta[1].get_text(" ", strip=True),
+                         year=row.select_one("td.gsc_a_y").get_text(strip=True),
+                         citations=int(n[0]) if n else 0, url=url, scholar_url=url)
+    more = soup.select_one("#gsc_bpf_more")
+    if (more and not more.has_attr("disabled")) or (not more and len(batch) >= 100):
+        raise RuntimeError("Incomplete Scholar profile; use a complete saved snapshot")
+    return list(rows.values()), citations
 
 
 def normalize(text):
@@ -106,24 +108,32 @@ def venue_of(text):
     return f"{prefix}{conf}, {match[3]}"
 
 
-def arxiv_metadata(ids):
-    xml = fetch("https://export.arxiv.org/api/query",
-                {"id_list": ",".join(ids), "max_results": len(ids)})
-    feed = ET.fromstring(xml)
+def arxiv_feed(params):
+    raw = fetch("https://export.arxiv.org/api/query", params)
     result = {}
-    for entry in feed.findall("{*}entry"):
-        aid = entry.findtext("{*}id").split("/")[-1].split("v")[0]
-        authors = [a.text.strip() for a in entry.findall("{*}author/{*}name")]
-        result[aid] = dict(arxiv=aid, title=" ".join(entry.findtext("{*}title").split()),
-                           authors=authors)
+    for entry in ET.fromstring(raw).findall("{*}entry"):
+        aid = entry.findtext("{*}id", "").split("/")[-1].split("v")[0]
+        title = " ".join(entry.findtext("{*}title", "").split())
+        names = [" ".join(a.text.split()) for a in entry.findall("{*}author/{*}name") if a.text]
+        if not re.fullmatch(ARXIV, aid) or not title or not names:
+            raise RuntimeError("Malformed arXiv result")
+        comment = " ".join(entry.findtext("{*}comment", "").split())
+        summary = entry.findtext("{*}summary", "")
+        if re.search(r"\b(withdrawn|retracted)\b", comment + " " + summary[:100], re.I):
+            report("Skipped withdrawn or retracted record " + aid, True)
+            continue
+        result[aid] = (dict(arxiv=aid, title=title, authors=names), comment)
+    if not result:
+        raise RuntimeError("No usable arXiv records")
     return result
 
 
-def merge(papers, rows, month):
+def link_scholar(papers, rows, month):
     by_id = {p["scholar_id"]: p for p in papers if p.get("scholar_id")}
     by_arxiv = {p["arxiv"]: p for p in papers}
     by_title = {normalize(p["title"]): p for p in papers}
     pending = {}
+    blocked = set()
     for row in rows:
         title = normalize(row["title"])
         if row["id"] in EXCLUDED or title.startswith("exploringconceptnetknowledge"):
@@ -134,6 +144,8 @@ def merge(papers, rows, month):
         venue = venue_of(row["venue"])
         if paper:
             if (aid and aid != paper["arxiv"]) or (not aid and title != normalize(paper["title"])):
+                if aid:
+                    blocked.add(aid)
                 report("Conflicting Scholar metadata: " + row["id"], True)
                 continue
             # Owner-confirmed arXiv papers can precede their Scholar entry.
@@ -152,58 +164,77 @@ def merge(papers, rows, month):
         if not aid:
             report("Review new record without a verified arXiv ID: " + row["id"], True)
             continue
+        if aid in pending and title != normalize(pending[aid]["title"]):
+            blocked.add(aid)
+            report("Conflicting Scholar titles: " + aid, True)
         pending[aid] = row
-
-    if pending:
-        metadata = arxiv_metadata(pending)
-        for aid, row in pending.items():
-            paper = metadata.get(aid)
-            if (not paper or paper["authors"].count(AUTHOR) != 1
-                    or normalize(paper["title"]) != normalize(row["title"])):
-                report("Unverified title or author; skipped " + aid, True)
-                continue
-            paper["scholar_id"] = row["id"]
-            papers.append(paper)
-            report("Added arXiv:" + aid)
+    return pending, blocked
 
 
-def arxiv_fallback(papers, month):
-    """Only an existing, identified paper can be promoted without Scholar."""
-    raw = fetch("https://export.arxiv.org/api/query", {
-        "search_query": f'au:"{AUTHOR}" AND cat:cs.*',
-        "sortBy": "submittedDate", "sortOrder": "descending", "max_results": 50,
-    })
+def merge_feed(papers, feed, pending, blocked, month, approve):
     known = {p["arxiv"]: p for p in papers}
-    coauthors = {a for p in papers for a in p["authors"]} - {AUTHOR}
-    checked = 0
-    for entry in ET.fromstring(raw).findall("{*}entry"):
-        aid = entry.findtext("{*}id", "").split("/")[-1].split("v")[0]
-        names = [a.text.strip() for a in entry.findall("{*}author/{*}name")]
-        if not re.fullmatch(ARXIV, aid) or names.count(AUTHOR) != 1:
+    titles = {normalize(p["title"]) for p in papers}
+    # Do not let an automatic match bootstrap its own network of homonyms.
+    coauthors = {a for p in papers if not p.get("auto_added") for a in p["authors"]} - {AUTHOR}
+    review = []
+    added = checked = 0
+    for aid, (record, comment) in feed.items():
+        names = record["authors"]
+        title = normalize(record["title"])
+        row = pending.get(aid)
+        if title.startswith("exploringconceptnetknowledge") or aid in blocked:
+            continue
+        if names.count(AUTHOR) != 1:
+            if row or AUTHOR in names or aid in known:
+                report("Review ambiguous or missing full name: " + aid, True)
             continue
         paper = known.get(aid)
-        if not paper:
-            if len(coauthors.intersection(names)) >= 2:
-                report(f"Candidate only, not published: https://arxiv.org/abs/{aid}", True)
-            continue
-        if names != paper["authors"]:
-            report("Review changed byline: " + aid, True)
-            continue
-        checked += 1
+        if paper:
+            if names != paper["authors"]:
+                report("Review changed byline: " + aid, True)
+                continue
+            checked += 1
+            if aid == approve:
+                paper.pop("auto_added", None)
+        else:
+            if title in titles or (row and title != normalize(row["title"])):
+                report("Review duplicate or conflicting title: " + aid, True)
+                continue
+            matches = sorted(coauthors.intersection(names))
+            if len(matches) < 3 and aid != approve:
+                review.append((aid, record["title"], matches))
+                continue
+            paper = record.copy()
+            if aid != approve:
+                paper["auto_added"] = True
+            if row:
+                paper["scholar_id"] = row["id"]
+            papers.append(paper)
+            known[aid] = paper
+            titles.add(title)
+            added += 1
+            reason = "owner approved" if aid == approve else f"{len(matches)} known coauthors"
+            report(f"Added https://arxiv.org/abs/{aid} to Publications and News ({reason}).")
         if paper.get("venue"):
             continue
-        comment = " ".join(entry.findtext("{*}comment", "").split())
+        venue = venue_of(row["venue"]) if row else None
         match = re.search(
             r"(?:^|[.;] )Accepted (?:at|to|by|for) (?:the )?((?:Findings of )?[A-Za-z]+)"
             r"[ -](?:20)?(\d\d)(?=$|[.,;]| \(Main (?:Technical )?Track\))", comment, re.I)
         if match and not re.search(r"workshop|withdrawn|retracted|non.archival", comment, re.I):
-            venue = venue_of(f"{match[1]} 20{match[2]}")
-            if venue:
-                paper.update(venue=venue, accepted=month)
-                report(f"Confirmed {aid} via arXiv comment: {venue}")
-    if not checked:
-        raise RuntimeError("No known papers matched the arXiv feed")
-    report(f"Fallback: checked {checked} existing bylines on arXiv. No new Scholar records or metrics fetched.")
+            venue = venue or venue_of(f"{match[1]} 20{match[2]}")
+        if venue:
+            paper.update(venue=venue, accepted=month)
+            report(f"Confirmed {aid}: {venue}")
+    if approve and (approve not in feed or approve not in known or known[approve].get("auto_added")):
+        raise RuntimeError("Approval not applied; verify the ID, title and full author list")
+    report(f"arXiv: {checked} existing bylines verified, {added} new, {len(review)} held for review.")
+    if review:
+        report("Not published. To confirm one paper, use Run workflow → approve_arxiv with its numeric ID.")
+        for aid, title, matches in sorted(review, key=lambda r: -len(r[2])):
+            label = title.replace("`", "'")
+            shared = ", ".join(matches).replace("`", "'") or "none"
+            report(f"[{aid}](https://arxiv.org/abs/{aid}) — `{label}` (known coauthors: `{shared}`)")
 
 
 def arrange(papers):
@@ -249,32 +280,70 @@ def save_stats(rows, total, directory):
         (directory / (name + ".json")).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
+def refresh(papers, args):
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    rows = []
+    try:
+        rows, total = profile(args.snapshot)
+        known = {p["scholar_id"] for p in papers if p.get("scholar_id")}
+        if len(known.intersection(r["id"] for r in rows)) < len(known) * 0.7:
+            raise RuntimeError("Profile overlap below 70%")
+    except (RuntimeError, ValueError, KeyError, AttributeError) as exc:
+        if args.snapshot:
+            raise
+        rows = []
+        reason = str(exc) if isinstance(exc, RuntimeError) else "unrecognized profile HTML"
+        report(f"Scholar unavailable ({reason}); keeping previous Scholar statistics.", True)
+    else:
+        report(f"Verified {len(rows)} Scholar records.")
+        if args.stats:
+            save_stats(rows, total, args.stats)
+
+    pending, blocked = link_scholar(papers, rows, month)
+    feed = {}
+    # A successful but stale Scholar profile must not suppress arXiv discovery.
+    if not args.snapshot:
+        try:
+            feed = arxiv_feed({
+                "search_query": f'au:"{AUTHOR}" AND cat:cs.*',
+                "sortBy": "submittedDate", "sortOrder": "descending", "max_results": 50,
+            })
+        except (RuntimeError, ET.ParseError) as exc:
+            report(f"arXiv discovery unavailable: {exc}", True)
+            if not rows and not args.approve_arxiv:
+                raise RuntimeError("Both sources unavailable") from exc
+    requested = set(pending) - blocked
+    if args.approve_arxiv:
+        requested.add(args.approve_arxiv)
+    missing = requested - feed.keys()
+    if missing:
+        if not args.snapshot:
+            time.sleep(3)  # arXiv API request spacing
+        try:
+            extra = arxiv_feed({"id_list": ",".join(sorted(missing)), "max_results": len(missing)})
+            feed.update({aid: extra[aid] for aid in missing if aid in extra})
+        except (RuntimeError, ET.ParseError) as exc:
+            report(f"arXiv detail lookup unavailable: {exc}", True)
+        for aid in sorted(missing - feed.keys()):
+            report("Missing arXiv metadata: " + aid, True)
+    merge_feed(papers, feed, pending, blocked, month, args.approve_arxiv)
+    report(f"Homepage: {len(papers)} publications.")
+
+
 def main():
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--snapshot", type=Path, help="Saved public Scholar profile HTML")
     group.add_argument("--sort-only", action="store_true")
     parser.add_argument("--stats", type=Path)
+    parser.add_argument("--approve-arxiv", help="Confirm one arXiv ID despite low coauthor overlap")
     args = parser.parse_args()
+    if args.approve_arxiv and (args.sort_only or not re.fullmatch(ARXIV, args.approve_arxiv)):
+        parser.error("Specify one unversioned numeric arXiv ID for a sync")
     papers = json.loads(DATA.read_text())
     arrange(papers)
     if not args.sort_only:
-        month = datetime.now(timezone.utc).strftime("%Y-%m")
-        try:
-            rows, total = profile(args.snapshot)
-        except RuntimeError as exc:
-            if args.snapshot:
-                raise
-            report(f"Scholar unavailable ({exc}); checking arXiv only.", True)
-            arxiv_fallback(papers, month)
-        else:
-            known = {p["scholar_id"] for p in papers if p.get("scholar_id")}
-            if len(known.intersection(r["id"] for r in rows)) < len(known) * 0.7:
-                raise RuntimeError("Profile overlap below 70%; check for a partial or wrong profile")
-            merge(papers, rows, month)
-            if args.stats:
-                save_stats(rows, total, args.stats)
-            report(f"Fetched {len(rows)} Scholar records; {len(papers)} homepage publications.")
+        refresh(papers, args)
         arrange(papers)
     content = json.dumps(papers, ensure_ascii=False, indent=2) + "\n"
     if content != DATA.read_text():

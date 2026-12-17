@@ -35,7 +35,7 @@ AcadHomepage
 ## 快速开始
 
 1. Fork本仓库到`USERNAME/USERNAME.github.io`，其中`USERNAME`是你的github用户名。
-1. 主页的 News 和 Publications 读取 `_data/papers.json`。GitHub Actions 中的 **Sync Google Scholar Data** 每天香港时间 11:37 计划运行，也可手动执行。抓取失败时保留现有数据。新增论文须与 arXiv 作者和标题匹配；未识别的会议或条目请查看任务摘要。手动维护数据后执行 `python google_scholar_crawler/main.py --sort-only`。详细配置和本地同步方式见 [README](../README.md)。
+1. News 和 Publications 共用 `_data/papers.json`。**Sync Google Scholar Data** 每天香港时间 11:37 计划运行，分别检查 Scholar 与 arXiv 最近 50 条计算机领域同名结果。仅当完整作者列表中恰有一位 Yuxuan Liu，且至少 3 位不同合作者全名与已确认论文一致时，自动收录新论文。自动收录不扩充信任名单。其他候选见 Actions 运行摘要，在 main 的 Run workflow → `approve_arxiv` 输入单个数字编号确认。Scholar 受限时保留引用统计，继续检查 arXiv；两源皆不可用则停止发布。手动维护后执行 `python google_scholar_crawler/main.py --sort-only`。详见 [README](../README.md)。
 1. 使用 [favicon-generator](https://redketchup.io/favicon-generator)生成favicon（网页icon文件），并下载所有文件到`REPO/images`。
 1. 修改主页配置文件[_config.yml](../_config.yml):
     1. `title`: 主页标题

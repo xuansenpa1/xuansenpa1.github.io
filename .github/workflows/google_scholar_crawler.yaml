@@ -49,6 +49,7 @@ jobs:
           fi
       - name: Refresh legacy statistics without rewriting history
         run: |
+          if [ ! -f "$RUNNER_TEMP/scholar-stats/gs_data.json" ]; then exit 0; fi
           git fetch origin google-scholar-stats
           git worktree add --detach "$RUNNER_TEMP/stats-branch" FETCH_HEAD
           cd "$RUNNER_TEMP/stats-branch"

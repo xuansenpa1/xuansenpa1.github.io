@@ -159,6 +159,45 @@ def merge(papers, rows, month):
             report("Added arXiv:" + aid)
 
 
+def arxiv_fallback(papers, month):
+    """Only an existing, identified paper can be promoted without Scholar."""
+    raw = fetch("https://export.arxiv.org/api/query", {
+        "search_query": f'au:"{AUTHOR}" AND cat:cs.*',
+        "sortBy": "submittedDate", "sortOrder": "descending", "max_results": 50,
+    })
+    known = {p["arxiv"]: p for p in papers}
+    coauthors = {a for p in papers for a in p["authors"]} - {AUTHOR}
+    checked = 0
+    for entry in ET.fromstring(raw).findall("{*}entry"):
+        aid = entry.findtext("{*}id", "").split("/")[-1].split("v")[0]
+        names = [a.text.strip() for a in entry.findall("{*}author/{*}name")]
+        if not re.fullmatch(ARXIV, aid) or names.count(AUTHOR) != 1:
+            continue
+        paper = known.get(aid)
+        if not paper:
+            if len(coauthors.intersection(names)) >= 2:
+                report(f"Candidate only, not published: https://arxiv.org/abs/{aid}", True)
+            continue
+        if names != paper["authors"]:
+            report("Review changed byline: " + aid, True)
+            continue
+        checked += 1
+        if paper.get("venue"):
+            continue
+        comment = " ".join(entry.findtext("{*}comment", "").split())
+        match = re.search(
+            r"(?:^|[.;] )Accepted (?:at|to|by|for) (?:the )?((?:Findings of )?[A-Za-z]+)"
+            r"[ -](?:20)?(\d\d)(?=$|[.,;]| \(Main (?:Technical )?Track\))", comment, re.I)
+        if match and not re.search(r"workshop|withdrawn|retracted|non.archival", comment, re.I):
+            venue = venue_of(f"{match[1]} 20{match[2]}")
+            if venue:
+                paper.update(venue=venue, accepted=month)
+                report(f"Confirmed {aid} via arXiv comment: {venue}")
+    if not checked:
+        raise RuntimeError("No known papers matched the arXiv feed")
+    report(f"Fallback: checked {checked} existing bylines on arXiv. No new Scholar records or metrics fetched.")
+
+
 def arrange(papers):
     for field in ("arxiv", "scholar_id"):
         if not papers or len({p[field] for p in papers}) != len(papers):
@@ -210,21 +249,29 @@ def main():
     papers = json.loads(DATA.read_text())
     arrange(papers)
     if not args.sort_only:
-        rows, total = profile(args.snapshot)
-        known = {p["scholar_id"] for p in papers}
-        if len(known.intersection(r["id"] for r in rows)) < len(known) * 0.7:
-            raise RuntimeError("Profile overlap below 70%; check for a partial or wrong profile")
-        merge(papers, rows, datetime.now(timezone.utc).strftime("%Y-%m"))
+        month = datetime.now(timezone.utc).strftime("%Y-%m")
+        try:
+            rows, total = profile(args.snapshot)
+        except RuntimeError as exc:
+            if args.snapshot:
+                raise
+            report(f"Scholar unavailable ({exc}); checking arXiv only.", True)
+            arxiv_fallback(papers, month)
+        else:
+            known = {p["scholar_id"] for p in papers}
+            if len(known.intersection(r["id"] for r in rows)) < len(known) * 0.7:
+                raise RuntimeError("Profile overlap below 70%; check for a partial or wrong profile")
+            merge(papers, rows, month)
+            if args.stats:
+                save_stats(rows, total, args.stats)
+            report(f"Fetched {len(rows)} Scholar records; {len(papers)} homepage publications.")
         arrange(papers)
-        if args.stats:
-            save_stats(rows, total, args.stats)
-        report(f"Fetched {len(rows)} Scholar records; {len(papers)} homepage publications.")
     content = json.dumps(papers, ensure_ascii=False, indent=2) + "\n"
     if content != DATA.read_text():
         DATA.write_text(content)
         report("Updated homepage data.")
     else:
-        report("Homepage data is current.")
+        report("No homepage changes.")
 
 
 if __name__ == "__main__":

@@ -61,6 +61,23 @@
     "publication_order": 5
   },
   {
+    "arxiv": "2612.18226",
+    "title": "CoWISE: Jointly Training LLM Agents and World Models to Express and Use World Information",
+    "authors": [
+      "Qing Zong",
+      "Yue Guo",
+      "Zecong Tang",
+      "Yisen Gao",
+      "Jiayu Liu",
+      "Yuxuan Liu",
+      "Zhanqiu Zhang",
+      "Yiwen Guo",
+      "Yangqiu Song"
+    ],
+    "news_month": "2026-12",
+    "publication_order": 13
+  },
+  {
     "scholar_id": "6IXZ2uMAAAAJ:UeHWp8X0CEIC",
     "arxiv": "2608.06967",
     "title": "Can Language Models Imagine Without Seeing? Ekphrasis: Measuring Visual Creative Ideation in Text-Only LLMs",
@@ -100,6 +117,35 @@
     ],
     "news_month": "2026-11",
     "publication_order": 2
+  },
+  {
+    "arxiv": "2611.22138",
+    "title": "RoboTeam: Benchmarking Vision-Based Multi-Agent Control of Many Robot Arms in Real Time",
+    "authors": [
+      "Changxuan Fan",
+      "Zhongwei Xie",
+      "Boyi Zhang",
+      "Shaoli Hu",
+      "Chang Xu",
+      "Xiyu Ren",
+      "Yufei Li",
+      "Qiao Xiao",
+      "Huihao Jing",
+      "Kawai Chung",
+      "Wenbin Hu",
+      "Hongyu Luo",
+      "Lingyun Xie",
+      "Yisen Gao",
+      "Chunyang Li",
+      "Haoyu Huang",
+      "Wuganjing Song",
+      "Yuxuan Liu",
+      "Chiu Yeung Tang",
+      "Fangneng Zhan",
+      "Xi Yang"
+    ],
+    "news_month": "2026-11",
+    "publication_order": 19
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:0EnyYjriUFMC",
@@ -144,7 +190,7 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-10",
-    "publication_order": 17
+    "publication_order": 18
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:hqOjcs7Dif8C",
@@ -204,7 +250,7 @@
       "Haoran Li"
     ],
     "news_month": "2026-10",
-    "publication_order": 14
+    "publication_order": 15
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:roLk4NBRz8UC",
@@ -264,7 +310,7 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-09",
-    "publication_order": 15
+    "publication_order": 16
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:9yKSN-GCB0IC",
@@ -337,7 +383,7 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-08",
-    "publication_order": 13
+    "publication_order": 14
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:2osOgNQ5qMEC",
@@ -380,6 +426,6 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-07",
-    "publication_order": 16
+    "publication_order": 17
   }
 ]

@@ -120,7 +120,7 @@ def arxiv_metadata(ids):
 
 
 def merge(papers, rows, month):
-    by_id = {p["scholar_id"]: p for p in papers}
+    by_id = {p["scholar_id"]: p for p in papers if p.get("scholar_id")}
     by_arxiv = {p["arxiv"]: p for p in papers}
     by_title = {normalize(p["title"]): p for p in papers}
     pending = {}
@@ -136,6 +136,14 @@ def merge(papers, rows, month):
             if (aid and aid != paper["arxiv"]) or (not aid and title != normalize(paper["title"])):
                 report("Conflicting Scholar metadata: " + row["id"], True)
                 continue
+            # Owner-confirmed arXiv papers can precede their Scholar entry.
+            if not paper.get("scholar_id"):
+                if title != normalize(paper["title"]):
+                    report("Review title before linking " + paper["arxiv"], True)
+                    continue
+                paper["scholar_id"] = row["id"]
+                by_id[row["id"]] = paper
+                report("Linked Scholar record for " + paper["arxiv"])
             if venue and not paper.get("venue"):
                 paper.update(venue=venue, accepted=month)
             elif venue and venue not in (paper["venue"], paper["venue"].removeprefix("Findings of ")):
@@ -199,13 +207,15 @@ def arxiv_fallback(papers, month):
 
 
 def arrange(papers):
-    for field in ("arxiv", "scholar_id"):
-        if not papers or len({p[field] for p in papers}) != len(papers):
-            raise ValueError(f"Empty catalog or duplicate {field}")
+    if not papers or len({p["arxiv"] for p in papers}) != len(papers):
+        raise ValueError("Empty catalog or duplicate arXiv ID")
+    scholar_ids = [p["scholar_id"] for p in papers if p.get("scholar_id")]
+    if len(set(scholar_ids)) != len(scholar_ids):
+        raise ValueError("Duplicate Scholar ID")
     for p in papers:
         if not re.fullmatch(ARXIV, p["arxiv"]) or p["authors"].count(AUTHOR) != 1:
             raise ValueError("Invalid paper or author list")
-        if p["scholar_id"] in EXCLUDED or normalize(p["title"]).startswith("exploringconceptnetknowledge"):
+        if p.get("scholar_id") in EXCLUDED or normalize(p["title"]).startswith("exploringconceptnetknowledge"):
             raise ValueError("Excluded article in catalog")
         if bool(p.get("venue")) != bool(p.get("accepted")):
             raise ValueError("Conference and acceptance month must be supplied together")
@@ -258,7 +268,7 @@ def main():
             report(f"Scholar unavailable ({exc}); checking arXiv only.", True)
             arxiv_fallback(papers, month)
         else:
-            known = {p["scholar_id"] for p in papers}
+            known = {p["scholar_id"] for p in papers if p.get("scholar_id")}
             if len(known.intersection(r["id"] for r in rows)) < len(known) * 0.7:
                 raise RuntimeError("Profile overlap below 70%; check for a partial or wrong profile")
             merge(papers, rows, month)

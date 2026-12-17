@@ -21,6 +21,8 @@ PROFILE = "6IXZ2uMAAAAJ"
 AUTHOR = "Yuxuan Liu"
 SCHOLAR = "https://scholar.google.com/citations"
 EXCLUDED = {PROFILE + ":u-x6o8ySG0sC"}
+# Owner-confirmed homonyms. Ignore even if the coauthor network grows.
+EXCLUDED_ARXIV = {"2612.22564", "2609.19969"}
 ARXIV = r"\d{2}(?:0[1-9]|1[0-2])\.\d{4,5}"
 SESSION = requests.Session()
 SESSION.headers["User-Agent"] = "Academic homepage sync (+https://xuansenpa1.github.io/)"
@@ -95,6 +97,12 @@ def normalize(text):
     return re.sub(r"[\W_]+", "", text.casefold())
 
 
+def excluded(aid, title):
+    return aid in EXCLUDED_ARXIV or normalize(title).startswith((
+        "exploringconceptnetknowledge", "4dcodearena", "deepseekv41flashpushingthelimits",
+    ))
+
+
 def venue_of(text):
     # Only explicit venue/year pairs; never promote a submission or guess Findings.
     match = re.fullmatch(
@@ -136,10 +144,10 @@ def link_scholar(papers, rows, month):
     blocked = set()
     for row in rows:
         title = normalize(row["title"])
-        if row["id"] in EXCLUDED or title.startswith("exploringconceptnetknowledge"):
-            continue
         match = re.search(r"arxiv:\s*(" + ARXIV + r")", row["venue"], re.I)
         aid = match[1] if match else None
+        if row["id"] in EXCLUDED or excluded(aid, row["title"]):
+            continue
         paper = by_id.get(row["id"]) or by_arxiv.get(aid) or by_title.get(title)
         venue = venue_of(row["venue"])
         if paper:
@@ -182,7 +190,7 @@ def merge_feed(papers, feed, pending, blocked, month, approve):
         names = record["authors"]
         title = normalize(record["title"])
         row = pending.get(aid)
-        if title.startswith("exploringconceptnetknowledge") or aid in blocked:
+        if excluded(aid, record["title"]) or aid in blocked:
             continue
         if names.count(AUTHOR) != 1:
             if row or AUTHOR in names or aid in known:
@@ -246,7 +254,7 @@ def arrange(papers):
     for p in papers:
         if not re.fullmatch(ARXIV, p["arxiv"]) or p["authors"].count(AUTHOR) != 1:
             raise ValueError("Invalid paper or author list")
-        if p.get("scholar_id") in EXCLUDED or normalize(p["title"]).startswith("exploringconceptnetknowledge"):
+        if p.get("scholar_id") in EXCLUDED or excluded(p["arxiv"], p["title"]):
             raise ValueError("Excluded article in catalog")
         if bool(p.get("venue")) != bool(p.get("accepted")):
             raise ValueError("Conference and acceptance month must be supplied together")
@@ -340,6 +348,8 @@ def main():
     args = parser.parse_args()
     if args.approve_arxiv and (args.sort_only or not re.fullmatch(ARXIV, args.approve_arxiv)):
         parser.error("Specify one unversioned numeric arXiv ID for a sync")
+    if args.approve_arxiv in EXCLUDED_ARXIV:
+        parser.error("This arXiv ID belongs to another author")
     papers = json.loads(DATA.read_text())
     arrange(papers)
     if not args.sort_only:

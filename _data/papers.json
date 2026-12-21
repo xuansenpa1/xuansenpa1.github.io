@@ -1,5 +1,26 @@
 [
   {
+    "arxiv": "2612.30302",
+    "title": "Patch-Bench: Evaluating Data and Privilege Minimization in Skill-Using Agents",
+    "authors": [
+      "Haoran Li",
+      "Yulin Chen",
+      "Yuxuan Liu",
+      "Wenbin Hu",
+      "Huihao Jing",
+      "Haochen Shi",
+      "Sirui Zhang",
+      "Sirui Han",
+      "Shuai Wang",
+      "Yangqiu Song"
+    ],
+    "auto_added": true,
+    "venue": "ICLR, 2027",
+    "accepted": "2026-12",
+    "news_month": "2026-12",
+    "publication_order": 5
+  },
+  {
     "scholar_id": "6IXZ2uMAAAAJ:Se3iqnhoufwC",
     "arxiv": "2610.06496",
     "title": "You Changed Your Mind, The Model Didn't: Demystifying Intent in Multi-Turn Dialogue",
@@ -16,7 +37,7 @@
     "venue": "ICLR, 2027",
     "accepted": "2026-12",
     "news_month": "2026-12",
-    "publication_order": 7
+    "publication_order": 8
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:W7OEmFMy1HYC",
@@ -58,7 +79,7 @@
     "venue": "ICLR, 2027",
     "accepted": "2026-12",
     "news_month": "2026-12",
-    "publication_order": 5
+    "publication_order": 6
   },
   {
     "arxiv": "2612.18226",
@@ -75,7 +96,7 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-12",
-    "publication_order": 13
+    "publication_order": 14
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:UeHWp8X0CEIC",
@@ -95,7 +116,7 @@
     "venue": "AAAI, 2027",
     "accepted": "2026-11",
     "news_month": "2026-11",
-    "publication_order": 8
+    "publication_order": 9
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:5nxA0vEk-isC",
@@ -145,7 +166,7 @@
       "Xi Yang"
     ],
     "news_month": "2026-11",
-    "publication_order": 19
+    "publication_order": 20
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:0EnyYjriUFMC",
@@ -170,7 +191,7 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-11",
-    "publication_order": 10
+    "publication_order": 11
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:_FxGoFyzp5QC",
@@ -190,7 +211,7 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-10",
-    "publication_order": 18
+    "publication_order": 19
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:hqOjcs7Dif8C",
@@ -211,7 +232,7 @@
       "Haoran Li"
     ],
     "news_month": "2026-10",
-    "publication_order": 9
+    "publication_order": 10
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:UebtZRa9Y70C",
@@ -232,7 +253,7 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-10",
-    "publication_order": 11
+    "publication_order": 12
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:LkGwnXOMwfcC",
@@ -250,7 +271,7 @@
       "Haoran Li"
     ],
     "news_month": "2026-10",
-    "publication_order": 15
+    "publication_order": 16
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:roLk4NBRz8UC",
@@ -267,7 +288,7 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-10",
-    "publication_order": 12
+    "publication_order": 13
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:ufrVoPGSRksC",
@@ -310,7 +331,7 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-09",
-    "publication_order": 16
+    "publication_order": 17
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:9yKSN-GCB0IC",
@@ -336,7 +357,7 @@
     "venue": "Findings of EMNLP, 2026",
     "accepted": "2026-08",
     "news_month": "2026-08",
-    "publication_order": 6
+    "publication_order": 7
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:zYLM7Y9cAGgC",
@@ -383,7 +404,7 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-08",
-    "publication_order": 14
+    "publication_order": 15
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:2osOgNQ5qMEC",
@@ -426,6 +447,6 @@
       "Yangqiu Song"
     ],
     "news_month": "2026-07",
-    "publication_order": 17
+    "publication_order": 18
   }
 ]

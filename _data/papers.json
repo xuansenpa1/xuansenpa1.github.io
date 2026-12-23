@@ -82,23 +82,6 @@
     "publication_order": 6
   },
   {
-    "arxiv": "2612.18226",
-    "title": "CoWISE: Jointly Training LLM Agents and World Models to Express and Use World Information",
-    "authors": [
-      "Qing Zong",
-      "Yue Guo",
-      "Zecong Tang",
-      "Yisen Gao",
-      "Jiayu Liu",
-      "Yuxuan Liu",
-      "Zhanqiu Zhang",
-      "Yiwen Guo",
-      "Yangqiu Song"
-    ],
-    "news_month": "2026-12",
-    "publication_order": 14
-  },
-  {
     "scholar_id": "6IXZ2uMAAAAJ:UeHWp8X0CEIC",
     "arxiv": "2608.06967",
     "title": "Can Language Models Imagine Without Seeing? Ekphrasis: Measuring Visual Creative Ideation in Text-Only LLMs",
@@ -117,6 +100,75 @@
     "accepted": "2026-11",
     "news_month": "2026-11",
     "publication_order": 9
+  },
+  {
+    "scholar_id": "6IXZ2uMAAAAJ:9yKSN-GCB0IC",
+    "arxiv": "2607.26465",
+    "title": "MultivationBench: A Benchmark for Multimodal Sequential Motivation Reasoning",
+    "authors": [
+      "Kawai Chung",
+      "Chunkit Chan",
+      "Yauwai Yim",
+      "Yuxuan Liu",
+      "Haochen Shi",
+      "Weiqi Wang",
+      "Qing Zong",
+      "Tianshi Zheng",
+      "Yixuan Fu",
+      "Kai Chung Wong",
+      "Hao Liang",
+      "Yifan Gao",
+      "Xi Yang",
+      "Janet Hui-wen Hsiao",
+      "Yangqiu Song"
+    ],
+    "venue": "Findings of EMNLP, 2026",
+    "accepted": "2026-08",
+    "news_month": "2026-08",
+    "publication_order": 7
+  },
+  {
+    "scholar_id": "6IXZ2uMAAAAJ:zYLM7Y9cAGgC",
+    "arxiv": "2606.01139",
+    "title": "SkillRevise: Improving LLM-Authored Agent Skills via Trace-Conditioned Skill Revision",
+    "authors": [
+      "Yuxuan Liu",
+      "Zhaochen Su",
+      "Lingyun Xie",
+      "Yuhao Zhang",
+      "Qing Zong",
+      "Jiahe Guo",
+      "Zhongwei Xie",
+      "Yiyan Ji",
+      "Yauwai Yim",
+      "Hongyu Luo",
+      "Xiyu Ren",
+      "Chenyu Ruan",
+      "Haoran Li",
+      "Yangqiu Song"
+    ],
+    "venue": "Findings of EMNLP, 2026",
+    "accepted": "2026-08",
+    "code": "https://github.com/xuansenpa1/skillrevise",
+    "news_month": "2026-08",
+    "publication_order": 1
+  },
+  {
+    "arxiv": "2612.18226",
+    "title": "CoWISE: Jointly Training LLM Agents and World Models to Express and Use World Information",
+    "authors": [
+      "Qing Zong",
+      "Yue Guo",
+      "Zecong Tang",
+      "Yisen Gao",
+      "Jiayu Liu",
+      "Yuxuan Liu",
+      "Zhanqiu Zhang",
+      "Yiwen Guo",
+      "Yangqiu Song"
+    ],
+    "news_month": "2026-12",
+    "publication_order": 14
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:5nxA0vEk-isC",
@@ -332,58 +384,6 @@
     ],
     "news_month": "2026-09",
     "publication_order": 17
-  },
-  {
-    "scholar_id": "6IXZ2uMAAAAJ:9yKSN-GCB0IC",
-    "arxiv": "2607.26465",
-    "title": "MultivationBench: A Benchmark for Multimodal Sequential Motivation Reasoning",
-    "authors": [
-      "Kawai Chung",
-      "Chunkit Chan",
-      "Yauwai Yim",
-      "Yuxuan Liu",
-      "Haochen Shi",
-      "Weiqi Wang",
-      "Qing Zong",
-      "Tianshi Zheng",
-      "Yixuan Fu",
-      "Kai Chung Wong",
-      "Hao Liang",
-      "Yifan Gao",
-      "Xi Yang",
-      "Janet Hui-wen Hsiao",
-      "Yangqiu Song"
-    ],
-    "venue": "Findings of EMNLP, 2026",
-    "accepted": "2026-08",
-    "news_month": "2026-08",
-    "publication_order": 7
-  },
-  {
-    "scholar_id": "6IXZ2uMAAAAJ:zYLM7Y9cAGgC",
-    "arxiv": "2606.01139",
-    "title": "SkillRevise: Improving LLM-Authored Agent Skills via Trace-Conditioned Skill Revision",
-    "authors": [
-      "Yuxuan Liu",
-      "Zhaochen Su",
-      "Lingyun Xie",
-      "Yuhao Zhang",
-      "Qing Zong",
-      "Jiahe Guo",
-      "Zhongwei Xie",
-      "Yiyan Ji",
-      "Yauwai Yim",
-      "Hongyu Luo",
-      "Xiyu Ren",
-      "Chenyu Ruan",
-      "Haoran Li",
-      "Yangqiu Song"
-    ],
-    "venue": "Findings of EMNLP, 2026",
-    "accepted": "2026-08",
-    "code": "https://github.com/xuansenpa1/skillrevise",
-    "news_month": "2026-08",
-    "publication_order": 1
   },
   {
     "scholar_id": "6IXZ2uMAAAAJ:qjMakFHDy7sC",

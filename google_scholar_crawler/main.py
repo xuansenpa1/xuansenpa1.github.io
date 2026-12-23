@@ -265,8 +265,8 @@ def arrange(papers):
         p["news_month"] = p.get("accepted") or "20" + p["arxiv"][:2] + "-" + p["arxiv"][2:4]
         datetime.strptime(p["news_month"], "%Y-%m")
 
-    # Stable secondary sort: later month, then later submission within a month.
-    papers.sort(key=lambda p: (p["news_month"], bool(p.get("venue")), p["arxiv"]), reverse=True)
+    # News lists acceptances before preprints, newest first within each group.
+    papers.sort(key=lambda p: (bool(p.get("venue")), p["news_month"], p["arxiv"]), reverse=True)
     def order(p):
         rank = p["authors"].index(AUTHOR)
         return (rank != 0, not p.get("venue"), rank)

@@ -6,7 +6,7 @@
 <summary><span class="when-collapsed">Show more news</span><span class="when-expanded">Show less news</span></summary>
 <ul>
 {% endif %}
-<li><strong>{{ paper.news_month | append: '-01' | date: '%b %Y' }}:</strong> Our paper <strong>{{ paper.title | escape }}</strong> {% if paper.venue %}has been accepted to <strong>{{ paper.venue | remove: ',' | escape }}</strong>{% else %}is available on arXiv{% endif %}. {% include paper-links.html %}</li>
+<li><strong>{{ paper.news_month | append: '-01' | date: '%b %Y' }}:</strong> Our paper <strong>{{ paper.title | escape }}</strong> {% if paper.venue %}has been accepted to <strong>{{ paper.venue | replace: 'Findings of EMNLP', 'EMNLP' | remove: ',' | escape }}</strong>{% else %}is available on arXiv{% endif %}. {% include paper-links.html %}</li>
 {% endfor %}
 </ul>
 {% if site.data.papers.size > 5 %}</details>{% endif %}
